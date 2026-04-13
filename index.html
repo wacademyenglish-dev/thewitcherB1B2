@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WolfStation: The Witcher Experience</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#080808',
+                        witcherRed: '#9e0000',
+                        witcherRedDark: '#5a0000',
+                        silver: '#d3d3d3',
+                        steel: '#7a7a7a',
+                        goldMedallion: '#c2a153',
+                        parchment: '#e2d3b3'
+                    },
+                    fontFamily: {
+                        epic: ['Cinzel', 'serif'],
+                        lore: ['Lora', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #080808;
+            color: #d3d3d3;
+            font-family: 'Lora', serif;
+            overflow: hidden;
+            user-select: none;
+            background-image: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #050505 100%);
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #080808; }
+        ::-webkit-scrollbar-thumb { background: #9e0000; border-radius: 3px; }
+
+        /* Partículas de Cinzas e Neve */
+        #particle-container { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .ember {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: floatEmber linear infinite;
+        }
+        @keyframes floatEmber {
+            0% { transform: translateY(110vh) scale(1); opacity: 0; }
+            20% { opacity: 0.8; }
+            80% { opacity: 0.8; }
+            100% { transform: translateY(-10vh) scale(0.5); opacity: 0; }
+        }
+
+        /* Transições de Tela */
+        .screen { display: none; }
+        .screen.active { display: flex; animation: fadeSlideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+        @keyframes fadeSlideUp { 
+            from { transform: translateY(30px) scale(0.98); opacity: 0; } 
+            to { transform: translateY(0) scale(1); opacity: 1; } 
+        }
+        .fade-in { animation: fadeIn 0.5s ease-in forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Painéis de Dark Fantasy */
+        .panel-tavern {
+            background: linear-gradient(135deg, rgba(20, 15, 10, 0.9) 0%, rgba(5, 5, 5, 0.95) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(194, 161, 83, 0.3);
+            border-top: 2px solid #c2a153;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.9);
+            border-radius: 4px;
+        }
+
+        .panel-blood {
+            background: linear-gradient(135deg, rgba(30, 0, 0, 0.8) 0%, rgba(5, 5, 5, 0.95) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(158, 0, 0, 0.4);
+            border-top: 2px solid #9e0000;
+            box-shadow: 0 20px 40px rgba(158,0,0,0.15);
+            border-radius: 4px;
+        }
+
+        /* Botões */
+        .btn-witcher {
+            background: linear-gradient(to bottom, #1f1f1f, #0a0a0a);
+            color: #d3d3d3;
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            border: 1px solid #7a7a7a;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+        .btn-witcher::after {
+            content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(211, 211, 211, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        .btn-witcher:hover:not(:disabled)::after { left: 200%; }
+        .btn-witcher:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(211, 211, 211, 0.2);
+            border-color: #d3d3d3;
+            color: #fff;
+        }
+        .btn-witcher:disabled { opacity: 0.5; filter: grayscale(100%); cursor: not-allowed; }
+
+        .btn-blood { border-color: #9e0000; color: #ff6666; }
+        .btn-blood:hover:not(:disabled) { border-color: #ff3333; color: #fff; box-shadow: 0 0 15px rgba(158, 0, 0, 0.5); }
+
+        .btn-gold { border-color: #c2a153; color: #c2a153; }
+        .btn-gold:hover:not(:disabled) { border-color: #e5cd82; color: #fff; box-shadow: 0 0 15px rgba(194, 161, 83, 0.4); }
+
+        /* Seleção de Escola */
+        .school-card {
+            transition: all 0.3s; cursor: pointer; border: 1px solid rgba(122, 122, 122, 0.3);
+            background: rgba(15, 15, 15, 0.8); filter: grayscale(80%);
+            border-radius: 4px;
+        }
+        .school-card:hover { filter: grayscale(0%); transform: translateY(-5px); border-color: rgba(194, 161, 83, 0.6); }
+        .school-card.selected { filter: grayscale(0%); border-color: #c2a153; box-shadow: 0 0 25px rgba(194, 161, 83, 0.3); background: rgba(194, 161, 83, 0.1); }
+
+        /* Minijogos Interativos */
+        .match-btn { background: #0a0a0a; border: 1px solid #333; color: #aaa; transition: all 0.3s; font-family: 'Lora', serif; }
+        .match-btn:hover:not(.matched) { border-color: #c2a153; color: #fff; }
+        .match-btn.selected { border-color: #c2a153; box-shadow: 0 0 15px rgba(194,161,83,0.4); color: #c2a153; background: rgba(194,161,83,0.1); }
+        .match-btn.matched { background: rgba(158,0,0,0.1); border-color: #5a0000; color: #9e0000; pointer-events: none; opacity: 0.6;}
+        .match-btn.wrong { border-color: #9e0000; color: #ff3333; animation: shake 0.4s; background: rgba(158,0,0,0.2); }
+
+        .word-bank-btn { background: #0a0a0a; border: 1px solid rgba(194, 161, 83, 0.3); color: #c2a153; transition: all 0.2s; cursor: pointer; font-family: 'Cinzel', serif; }
+        .word-bank-btn:hover { background: #c2a153; color: #000; box-shadow: 0 0 10px rgba(194, 161, 83, 0.5); }
+        .word-bank-btn.hidden-word { opacity: 0; pointer-events: none; transform: scale(0.8); }
+
+        .anomaly-word { background: rgba(158, 0, 0, 0.1); color: #ff6666; border: 1px dashed #9e0000; padding: 2px 10px; border-radius: 4px; cursor: pointer; transition: all 0.3s; font-family: 'Lora', serif; }
+        .anomaly-word:hover { background: rgba(158, 0, 0, 0.3); box-shadow: 0 0 15px #9e0000; color: #fff; }
+        .anomaly-word.purged { background: rgba(194, 161, 83, 0.1); color: #c2a153; border-color: #c2a153; pointer-events: none; font-weight: bold; text-shadow: 0 0 10px #c2a153; }
+        .anomaly-word.wrong { animation: shake 0.4s; background: rgba(158, 0, 0, 0.4); }
+
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        /* Interface de Acompanhamento */
+        .followup-container { width: 100%; border-top: 1px dashed rgba(194, 161, 83, 0.3); padding-top: 1.5rem; margin-top: 2rem;}
+        .followup-btn { color: #c2a153; font-family: 'Cinzel', serif; font-size: 1.1rem; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 0.75rem; width: 100%; background: transparent; border: none; outline: none; letter-spacing: 2px;}
+        .followup-btn:hover { color: #fff; text-shadow: 0 0 10px rgba(194, 161, 83, 0.8); }
+        .followup-content { display: none; margin-top: 1.5rem; background: rgba(0, 0, 0, 0.6); padding: 1.5rem; border-left: 2px solid #c2a153; text-align: left; box-shadow: inset 0 0 15px rgba(0,0,0,0.8); }
+        .followup-content.active { display: block; animation: fadeIn 0.4s ease-in; }
+
+        /* Quadro Branco */
+        #whiteboard-container { transition: all 0.4s ease; z-index: 9999; pointer-events: none; opacity: 0; transform: scale(0.95); }
+        #whiteboard-container.active { pointer-events: auto; opacity: 1; transform: scale(1); }
+        #whiteboard-text { user-select: text; }
+
+        .nav-bar { width: 100%; max-w: 7xl; display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 1rem 0 1rem; flex-shrink: 0; margin-top: auto; z-index: 20; }
+        .content-wrapper { flex: 1; display: flex; flex-col; align-items: center; justify-center; width: 100%; padding: 2rem 0; z-index: 10; position: relative; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col relative overflow-hidden">
+
+    <!-- FUNDO DE CINZAS -->
+    <div id="particle-container"></div>
+
+    <!-- HUD GLOBAL: MEDALHÃO DO BRUXO -->
+    <div class="fixed top-0 w-full z-50 p-3 md:p-4 flex justify-between items-center bg-darkBg/90 border-b border-steel/30 backdrop-blur-md shadow-[0_5px_20px_rgba(0,0,0,0.8)]">
+        <!-- Vitalidade (HP) -->
+        <div class="flex items-center gap-2 md:gap-4">
+            <div class="bg-black/60 px-4 py-2 rounded border border-witcherRed/30 flex items-center gap-2">
+                <i class="fas fa-heart text-witcherRed text-xl drop-shadow-[0_0_5px_#9e0000]" id="hp-1"></i>
+                <i class="fas fa-heart text-witcherRed text-xl drop-shadow-[0_0_5px_#9e0000]" id="hp-2"></i>
+                <i class="fas fa-heart text-witcherRed text-xl drop-shadow-[0_0_5px_#9e0000]" id="hp-3"></i>
+            </div>
+            <span class="font-epic text-silver tracking-widest hidden md:block text-sm">VITALITY</span>
+        </div>
+
+        <!-- Nome e Medalhão -->
+        <div class="flex-1 flex justify-center items-center gap-3">
+            <div id="hud-class-icon" class="w-10 h-10 rounded-full border border-silver bg-black flex items-center justify-center text-silver hidden shadow-[0_0_10px_rgba(211,211,211,0.2)]">
+                <i class="fab fa-wolf-pack-battles"></i>
+            </div>
+            <span id="hud-player-name" class="font-epic text-white tracking-[0.2em] text-lg uppercase drop-shadow-md">WOLFSTATION</span>
+        </div>
+
+        <!-- Coroas (XP) e Controles -->
+        <div class="flex items-center gap-3 md:gap-6">
+            <div class="flex items-center gap-2 bg-black/60 px-4 py-2 rounded border border-goldMedallion/30">
+                <i class="fas fa-coins text-goldMedallion"></i>
+                <span id="xp-counter" class="font-epic text-lg text-white tracking-widest">0 CROWNS</span>
+            </div>
+            <button onclick="toggleFullScreen()" class="text-silver/50 hover:text-silver transition text-xl"><i id="fs-icon" class="fas fa-expand"></i></button>
+        </div>
+    </div>
+
+    <!-- PAINEL DE COMUNICAÇÃO DO PROFESSOR (DM TOOLS) -->
+    <div id="dm-tools" class="fixed bottom-6 left-6 z-50">
+        <button onclick="toggleTools()" class="bg-darkBg text-goldMedallion w-14 h-14 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(194,161,83,0.4)] hover:scale-110 transition border border-goldMedallion">
+            <i class="fas fa-book-open text-2xl"></i>
+        </button>
+        <div id="tools-panel" class="absolute bottom-20 left-0 panel-tavern p-6 w-80 hidden flex-col gap-4 border-l-2 border-l-goldMedallion">
+            <h3 class="font-epic text-goldMedallion text-lg tracking-widest border-b border-goldMedallion/20 pb-2 text-center">BESTIARY (TEACHER)</h3>
+            
+            <div class="flex justify-between items-center bg-black/80 p-3 rounded border border-white/5">
+                <span id="timer-display" class="font-epic text-2xl text-white">00:00</span>
+                <div class="flex gap-4">
+                    <button onclick="startTimer()" class="text-gray-400 hover:text-goldMedallion transition"><i class="fas fa-play"></i></button>
+                    <button onclick="stopTimer()" class="text-gray-400 hover:text-witcherRed transition"><i class="fas fa-pause"></i></button>
+                    <button onclick="resetTimer()" class="text-gray-500 hover:text-white transition"><i class="fas fa-redo"></i></button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="addXP(10)" class="btn-witcher py-2 text-sm rounded">+10 CROWNS</button>
+                <button onclick="addXP(50)" class="btn-witcher py-2 text-sm rounded">+50 CROWNS</button>
+            </div>
+            
+            <button onclick="damageShip()" class="btn-witcher btn-blood py-3 text-sm flex items-center justify-center gap-2">
+                <i class="fas fa-claw-marks"></i> MONSTER STRIKE
+            </button>
+        </div>
+    </div>
+
+    <!-- DIÁRIO (QUADRO BRANCO) -->
+    <button onclick="toggleWhiteboard()" class="fixed bottom-6 right-6 z-50 bg-darkBg text-silver w-14 h-14 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(211,211,211,0.2)] hover:scale-110 transition border border-silver">
+        <i class="fas fa-feather-alt text-2xl"></i>
+    </button>
+    <div id="whiteboard-container" class="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-8 md:p-16">
+        <div class="panel-tavern w-full h-full max-w-5xl p-8 md:p-12 shadow-[0_0_50px_rgba(194,161,83,0.1)] flex flex-col border-goldMedallion">
+            <div class="absolute top-6 right-6 flex gap-6">
+                <button onclick="clearWhiteboard()" class="text-gray-400 hover:text-witcherRed transition font-epic"><i class="fas fa-eraser mr-2"></i>BURN PAGE</button>
+                <button onclick="toggleWhiteboard()" class="text-gray-400 hover:text-white transition"><i class="fas fa-times text-2xl"></i></button>
+            </div>
+            <h3 class="text-xl font-epic text-goldMedallion mb-6 border-b border-gray-700 pb-4 tracking-widest"><i class="fas fa-book mr-2"></i> WITCHER'S JOURNAL</h3>
+            <textarea id="whiteboard-text" class="w-full flex-1 bg-transparent outline-none text-2xl md:text-3xl font-lore text-parchment placeholder-gray-600 resize-none italic" placeholder="Write down monster weaknesses, grammar notes, or contract details here..."></textarea>
+        </div>
+    </div>
+
+    <!-- RECIPIENTE DA TELA PRINCIPAL (29 PÁGINAS) -->
+    <div id="screen-container" class="flex-1 w-full h-full pt-20 pb-8 overflow-y-auto relative z-20">
+
+        <!-- PAGE 1: GUIA DO PROFESSOR -->
+        <div id="page-1" class="screen active flex-col min-h-full px-6 w-full fade-in">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-6xl w-full panel-tavern p-10 md:p-16">
+                    <h2 class="font-epic text-3xl md:text-5xl text-goldMedallion mb-8 tracking-[0.2em] border-b border-goldMedallion/20 pb-6 flex items-center gap-4 justify-center"><i class="fab fa-wolf-pack-battles"></i> MASTER'S GUIDE</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-10 text-lg md:text-xl font-lore text-gray-300">
+                        <div class="space-y-6">
+                            <p class="flex items-start gap-4"><i class="fas fa-gamepad text-goldMedallion text-2xl mt-1"></i> <span><strong>The Path:</strong> This is a Dark Fantasy RPG lesson. The student takes the role of a Witcher. Give them mouse control to make choices.</span></p>
+                            <p class="flex items-start gap-4"><i class="fas fa-microphone-alt text-silver text-2xl mt-1"></i> <span><strong>Speaking First:</strong> Before clicking "CONTINUE" or answering, ask the student to explain their reasoning out loud.</span></p>
+                        </div>
+                        <div class="space-y-6">
+                            <p class="flex items-start gap-4"><i class="fas fa-book-open text-gray-400 text-2xl mt-1"></i> <span><strong>Grammar:</strong> Focus on <strong>Passive Voice</strong>. Essential for reading Bestiaries (e.g., "The monster was killed," "Silver is used").</span></p>
+                            <p class="flex items-start gap-4"><i class="fas fa-map-marked-alt text-witcherRed text-2xl mt-1"></i> <span><strong>Interactive Map:</strong> In Phase II, they will explore the Continent Map to discover monster lore and their weaknesses.</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <div class="w-32"></div>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">ACCEPT CONTRACT <i class="fas fa-arrow-right ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 2: CAPA -->
+        <div id="page-2" class="screen flex-col min-h-full px-6 w-full slide-up">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-5xl text-center w-full relative">
+                    <i class="fab fa-wolf-pack-battles text-[15rem] absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-10 text-silver pointer-events-none"></i>
+                    
+                    <h3 class="font-epic tracking-[0.5em] text-silver mb-6 text-xl">WOLFSTATION PRESENTS</h3>
+                    <h1 class="font-epic text-6xl md:text-[8rem] font-bold text-white mb-2 tracking-tight drop-shadow-[0_0_20px_rgba(255,255,255,0.2)]">THE WITCHER III</h1>
+                    <h2 class="font-epic text-4xl md:text-5xl text-witcherRed mb-10 tracking-[0.2em] drop-shadow-[0_0_10px_rgba(158,0,0,0.8)]">WILD HUNT</h2>
+                    
+                    <div class="inline-block bg-goldMedallion/20 border border-goldMedallion/50 px-6 py-2 rounded-full mb-12">
+                        <p class="font-epic text-goldMedallion text-sm md:text-lg tracking-widest uppercase"><i class="fas fa-trophy mr-2"></i> Winner of over 250 Game of the Year Awards</p>
+                    </div>
+                    
+                    <div class="flex flex-col items-center justify-center gap-6 mb-12">
+                        <div class="flex justify-center gap-4 flex-wrap">
+                            <span class="bg-black/60 border border-silver/30 px-6 py-2 font-epic tracking-widest text-sm md:text-lg rounded"><i class="fas fa-signal text-silver mr-2"></i> B1 / B2</span>
+                            <span class="bg-black/60 border border-witcherRed/30 px-6 py-2 font-epic tracking-widest text-sm md:text-lg rounded"><i class="fas fa-book-dead text-witcherRed mr-2"></i> Passive Voice</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar justify-center">
+                <button onclick="nextPage()" class="btn-witcher px-16 md:px-20 py-6 text-xl md:text-2xl">WALK THE PATH <i class="fas fa-walking ml-4"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 3: SELEÇÃO DE ESCOLA -->
+        <div id="page-3" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <h2 class="font-epic text-4xl md:text-5xl text-silver mb-4 text-center tracking-[0.2em] drop-shadow-[0_0_15px_rgba(211,211,211,0.3)]">CHOOSE YOUR SCHOOL</h2>
+                <p class="text-xl text-gray-400 font-lore italic text-center mb-10">"Every Witcher comes from a school. It dictates how you fight and how you survive."</p>
+                
+                <div class="max-w-5xl w-full">
+                    <input type="text" id="player-name-input" placeholder="ENTER WITCHER'S NAME" class="bg-black/80 border border-silver/50 text-white text-center font-epic text-2xl py-4 px-8 uppercase tracking-widest focus:border-silver focus:shadow-[0_0_15px_rgba(211,211,211,0.3)] outline-none w-full mb-10 rounded">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="school-card p-8 text-center" onclick="selectClass('WOLF', 'fa-wolf-pack-battles', this)">
+                            <i class="fab fa-wolf-pack-battles text-5xl text-silver mb-4"></i>
+                            <h3 class="font-epic text-2xl text-white mb-2 tracking-widest">SCHOOL OF THE WOLF</h3>
+                            <p class="text-gray-400 font-lore border-t border-white/10 pt-4 italic">Balanced and adaptive.</p>
+                            <p class="text-sm text-gray-500 mt-2">Masters of combining swords and signs.</p>
+                        </div>
+                        <div class="school-card p-8 text-center" onclick="selectClass('CAT', 'fa-cat', this)">
+                            <i class="fas fa-cat text-5xl text-yellow-500 mb-4"></i>
+                            <h3 class="font-epic text-2xl text-white mb-2 tracking-widest">SCHOOL OF THE CAT</h3>
+                            <p class="text-gray-400 font-lore border-t border-white/10 pt-4 italic">Fast and ruthless.</p>
+                            <p class="text-sm text-gray-500 mt-2">Masters of agility, dodging, and critical hits.</p>
+                        </div>
+                        <div class="school-card p-8 text-center" onclick="selectClass('BEAR', 'fa-paw', this)">
+                            <i class="fas fa-paw text-5xl text-orange-700 mb-4"></i>
+                            <h3 class="font-epic text-2xl text-white mb-2 tracking-widest">SCHOOL OF THE BEAR</h3>
+                            <p class="text-gray-400 font-lore border-t border-white/10 pt-4 italic">Heavy and resilient.</p>
+                            <p class="text-sm text-gray-500 mt-2">Masters of heavy armor and surviving massive damage.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button id="btn-confirm-char" onclick="confirmCharacter()" class="btn-witcher btn-gold px-10 py-4 text-xl" disabled>CONFIRM MEDALLION <i class="fas fa-check ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 4: AQUECIMENTO INTRO -->
+        <div id="page-4" class="screen flex-col min-h-full px-6 w-full slide-up">
+            <div class="content-wrapper flex-col justify-center text-center">
+                <h2 class="font-epic text-4xl md:text-5xl text-goldMedallion mb-8 tracking-[0.2em] uppercase">PHASE I: THE TAVERN</h2>
+                <div class="max-w-4xl w-full panel-tavern p-16 relative overflow-hidden flex flex-col items-center">
+                    <i class="fas fa-beer text-8xl text-white/5 absolute top-10 right-10"></i>
+                    <p class="text-3xl md:text-4xl text-white font-lore italic leading-relaxed mb-6">"Before a hunt, Witchers gather information from the locals in the tavern."</p>
+                    <p class="text-xl text-silver font-epic tracking-widest">Answer 3 questions to gather rumors.</p>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">SIT AT THE TABLE <i class="fas fa-chair ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 5: AQUECIMENTO 1 -->
+        <div id="page-5" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-5xl panel-tavern p-12 md:p-16 text-center w-full relative flex flex-col">
+                    <p class="text-xl text-goldMedallion mb-6 font-epic uppercase tracking-widest border-b border-goldMedallion/20 pb-2 inline-block mx-auto">Rumor 01</p>
+                    <h3 class="font-lore italic text-4xl md:text-5xl text-white mb-10 leading-tight">Many cultures have myths about monsters (like Vampires or Werewolves). <span class="text-witcherRed font-bold not-italic">Why do you think these myths were created?</span></h3>
+                    <p class="text-xl md:text-2xl font-lore text-gray-400 bg-black/40 inline-block px-6 py-3 border border-white/5 mx-auto mb-10 rounded">Were they created to explain the unknown, or to scare children?</p>
+                    
+                    <div class="followup-container">
+                        <button class="followup-btn" onclick="toggleFollowUp(this)"><i class="fas fa-chevron-down"></i> Master's Insight</button>
+                        <div class="followup-content">
+                            <p class="text-gray-300 font-light text-xl leading-relaxed font-lore"><strong class="text-goldMedallion font-epic uppercase tracking-widest">Ask the student:</strong> "What is the most famous mythical monster or folklore creature in your country?"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-8 py-4 text-lg">NEXT RUMOR <i class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 6: AQUECIMENTO 2 -->
+        <div id="page-6" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-5xl panel-tavern p-12 md:p-16 text-center w-full relative flex flex-col">
+                    <p class="text-xl text-goldMedallion mb-6 font-epic uppercase tracking-widest border-b border-goldMedallion/20 pb-2 inline-block mx-auto">Rumor 02</p>
+                    <h3 class="font-lore italic text-4xl md:text-5xl text-white mb-10 leading-tight">Witchers often have to choose between two bad options (The Lesser Evil). <span class="text-silver font-bold not-italic">Is it possible to remain neutral when bad things happen?</span></h3>
+                    <p class="text-xl md:text-2xl font-lore text-gray-400 bg-black/40 inline-block px-6 py-3 border border-white/5 mx-auto mb-10 rounded">If you do nothing, are you responsible for the outcome?</p>
+                    
+                    <div class="followup-container">
+                        <button class="followup-btn" onclick="toggleFollowUp(this)"><i class="fas fa-chevron-down"></i> Master's Insight</button>
+                        <div class="followup-content border-l-silver">
+                            <p class="text-gray-300 font-light text-xl leading-relaxed font-lore"><strong class="text-silver font-epic uppercase tracking-widest">Ask the student:</strong> "Have you ever been in a situation where you had to choose the 'lesser evil'?"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-8 py-4 text-lg">NEXT RUMOR <i class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 7: AQUECIMENTO 3 -->
+        <div id="page-7" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-5xl panel-tavern p-12 md:p-16 text-center w-full relative flex flex-col border-t-2 border-t-goldMedallion">
+                    <p class="text-xl text-goldMedallion mb-6 font-epic uppercase tracking-widest border-b border-goldMedallion/20 pb-2 inline-block mx-auto">Rumor 03</p>
+                    <h3 class="font-lore italic text-4xl md:text-5xl text-white mb-10 leading-tight">In this universe, humans can be more cruel than monsters. <span class="text-witcherRed font-bold not-italic">Do you agree that humans are the real monsters sometimes?</span></h3>
+                    <p class="text-xl md:text-2xl font-lore text-gray-400 bg-black/40 inline-block px-6 py-3 border border-white/5 mx-auto mb-10 rounded">Monsters kill to survive. Humans kill for greed.</p>
+                    
+                    <div class="followup-container">
+                        <button class="followup-btn" onclick="toggleFollowUp(this)"><i class="fas fa-chevron-down"></i> Master's Insight</button>
+                        <div class="followup-content">
+                            <p class="text-gray-300 font-light text-xl leading-relaxed font-lore"><strong class="text-goldMedallion font-epic uppercase tracking-widest">Ask the student:</strong> "What makes a person a 'monster' in real life?"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher btn-gold px-8 py-4 text-lg">LEAVE TAVERN <i class="fas fa-door-open ml-2"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 8: MAPA DO CONTINENTE (BESTIARY HUB) -->
+        <div id="page-8" class="screen flex-col min-h-full px-6 w-full slide-up">
+            <div class="content-wrapper flex-col items-center text-center">
+                <h2 class="font-epic text-3xl md:text-4xl text-silver mb-8 tracking-[0.2em] uppercase">PHASE II: THE CONTINENT MAP</h2>
+                <p class="text-lg text-gray-400 font-lore text-center mb-12 italic">"Examine the monster sightings on the map to learn their weaknesses."</p>
+
+                <div class="relative w-full max-w-4xl h-[450px] flex items-center justify-center bg-[#0a0a0a] rounded-lg border-2 border-[#1f1f1f] shadow-[inset_0_0_80px_rgba(0,0,0,1)] overflow-hidden">
+                    <!-- Textura do Mapa -->
+                    <div class="absolute inset-0 opacity-30" style="background-image: linear-gradient(rgba(211, 211, 211, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(211, 211, 211, 0.05) 1px, transparent 1px); background-size: 40px 40px;"></div>
+                    <i class="fas fa-compass absolute bottom-6 right-6 text-6xl text-gray-700 opacity-20"></i>
+                    
+                    <!-- Map Node 1: White Orchard (Griffin) -->
+                    <div class="absolute top-[20%] left-[20%] group cursor-pointer flex flex-col items-center" onclick="nav('9'); event.stopPropagation();">
+                        <div class="w-16 h-16 rounded-full bg-goldMedallion/10 border-2 border-goldMedallion flex items-center justify-center shadow-[0_0_20px_rgba(194,161,83,0.4)] group-hover:scale-110 group-hover:bg-goldMedallion/30 transition-all">
+                            <i class="fas fa-dove text-3xl text-goldMedallion drop-shadow-[0_0_8px_#c2a153]"></i>
+                        </div>
+                        <p class="text-goldMedallion font-epic text-sm mt-3 tracking-widest drop-shadow-md bg-black/60 px-2 py-1 rounded">White Orchard</p>
+                    </div>
+
+                    <!-- Map Node 2: Velen (Noonwraith) -->
+                    <div class="absolute bottom-[25%] left-[50%] transform -translate-x-1/2 group cursor-pointer flex flex-col items-center" onclick="nav('10'); event.stopPropagation();">
+                        <div class="w-16 h-16 rounded-full bg-silver/10 border-2 border-silver flex items-center justify-center shadow-[0_0_20px_rgba(211,211,211,0.4)] group-hover:scale-110 group-hover:bg-silver/30 transition-all">
+                            <i class="fas fa-ghost text-3xl text-silver drop-shadow-[0_0_8px_#d3d3d3]"></i>
+                        </div>
+                        <p class="text-silver font-epic text-sm mt-3 tracking-widest drop-shadow-md bg-black/60 px-2 py-1 rounded">Velen Bogs</p>
+                    </div>
+
+                    <!-- Map Node 3: Skellige (Wild Hunt) -->
+                    <div class="absolute top-[25%] right-[20%] group cursor-pointer flex flex-col items-center" onclick="nav('11'); event.stopPropagation();">
+                        <div class="w-16 h-16 rounded-full bg-witcherRed/10 border-2 border-witcherRed flex items-center justify-center shadow-[0_0_20px_rgba(158,0,0,0.4)] group-hover:scale-110 group-hover:bg-witcherRed/30 transition-all">
+                            <i class="fas fa-skull text-3xl text-witcherRed animate-pulse drop-shadow-[0_0_8px_#9e0000]"></i>
+                        </div>
+                        <p class="text-witcherRed font-epic text-sm mt-3 tracking-widest drop-shadow-md bg-black/60 px-2 py-1 rounded">Skellige Isles</p>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nav('12')" class="btn-witcher px-10 py-4 text-xl opacity-60">LEAVE MAP (SKIP) <i class="fas fa-forward ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 9: HISTÓRIA 1 (Griffin) -->
+        <div id="page-9" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-6xl panel-tavern p-12 md:p-16 relative overflow-hidden flex flex-col md:flex-row gap-10 w-full border-l-4 border-l-goldMedallion">
+                    <div class="flex-1 z-10 flex flex-col justify-center">
+                        <p class="text-goldMedallion font-epic uppercase tracking-widest text-lg mb-2">Beast Class</p>
+                        <h2 class="font-epic font-bold text-white text-4xl mb-6 tracking-wide border-b border-white/10 pb-4">THE GRIFFIN</h2>
+                        <p class="text-2xl leading-relaxed font-lore text-gray-300 mb-6 font-light">
+                            Griffins were once peaceful creatures that lived in the high mountains. However, when their nests <strong class="text-silver border-b border-silver">were destroyed</strong> by human soldiers, they started hunting people.
+                        </p>
+                        <p class="text-2xl leading-relaxed font-lore text-gray-300 font-light">
+                            A Griffin <strong class="text-silver border-b border-silver">can be lured</strong> out of the sky using a dead animal as bait. Once on the ground, it <strong class="text-silver border-b border-silver">is usually killed</strong> with a silver sword coated in hybrid oil.
+                        </p>
+                    </div>
+                    <div class="w-full md:w-1/3 bg-black/60 rounded border border-white/5 p-8 flex flex-col items-center justify-center text-center shadow-inner z-10">
+                        <i class="fas fa-dove text-6xl text-goldMedallion mb-4 drop-shadow-[0_0_15px_#c2a153]"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="nav('8')" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-map-marked-alt mr-2"></i> Return to Map</button>
+                <div class="w-32"></div>
+            </div>
+        </div>
+
+        <!-- PAGE 10: HISTÓRIA 2 (Noonwraith) -->
+        <div id="page-10" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-6xl panel-tavern p-12 md:p-16 relative overflow-hidden flex flex-col md:flex-row gap-10 w-full border-l-4 border-l-silver">
+                    <div class="flex-1 z-10 flex flex-col justify-center">
+                        <p class="text-silver font-epic uppercase tracking-widest text-lg mb-2">Specter Class</p>
+                        <h2 class="font-epic font-bold text-white text-4xl mb-6 tracking-wide border-b border-white/10 pb-4">THE NOONWRAITH</h2>
+                        <p class="text-2xl leading-relaxed font-lore text-gray-300 mb-6 font-light">
+                            Noonwraiths <strong class="text-white border-b border-white">are created</strong> when young women die violent deaths right before their weddings. They are bound to the physical world by an object of deep emotional value.
+                        </p>
+                        <p class="text-2xl leading-relaxed font-lore text-gray-300 font-light">
+                            To defeat them, their physical body <strong class="text-white border-b border-white">must be forced</strong> to appear using the Yrden magic sign. Then, the emotional object <strong class="text-white border-b border-white">must be burned</strong> to lift the curse.
+                        </p>
+                    </div>
+                    <div class="w-full md:w-1/3 bg-black/60 rounded border border-white/5 p-8 flex flex-col items-center justify-center text-center shadow-inner z-10">
+                        <i class="fas fa-ghost text-6xl text-silver mb-4 drop-shadow-[0_0_15px_#d3d3d3]"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="nav('8')" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-map-marked-alt mr-2"></i> Return to Map</button>
+                <div class="w-32"></div>
+            </div>
+        </div>
+
+        <!-- PAGE 11: HISTÓRIA 3 (Wild Hunt) -->
+        <div id="page-11" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-6xl panel-blood p-12 md:p-16 relative overflow-hidden flex flex-col md:flex-row gap-10 w-full border-l-4 border-l-witcherRed">
+                    <div class="absolute -bottom-20 -left-20 w-80 h-80 bg-witcherRed/10 rounded-full blur-[100px] pointer-events-none"></div>
+                    <div class="flex-1 z-10 flex flex-col justify-center">
+                        <p class="text-witcherRed font-epic uppercase tracking-widest text-lg mb-2">Unknown Class</p>
+                        <h2 class="font-epic font-bold text-white text-4xl mb-6 tracking-wide border-b border-white/10 pb-4">THE WILD HUNT</h2>
+                        <p class="text-2xl leading-relaxed font-lore text-gray-300 mb-6 font-light">
+                            They are an army of spectral riders clad in heavy armor. Villages <strong class="text-white border-b border-white">are frozen</strong> completely when they pass through. 
+                        </p>
+                        <p class="text-2xl leading-relaxed font-lore text-gray-300 font-light">
+                            It <strong class="text-white border-b border-white">is said</strong> that they capture humans to use as slaves in another dimension. Now, they are hunting Ciri, Geralt's adopted daughter, because her Elder Blood <strong class="text-white border-b border-white">is desired</strong> for its immense power.
+                        </p>
+                    </div>
+                    <div class="w-full md:w-1/3 bg-black/60 rounded border border-white/5 p-8 flex flex-col items-center justify-center text-center shadow-inner z-10">
+                        <i class="fas fa-skull text-6xl text-witcherRed mb-4 drop-shadow-[0_0_15px_#9e0000] animate-pulse"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="nav('8')" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-map-marked-alt mr-2"></i> Return to Map</button>
+                <button onclick="nav('12')" class="btn-witcher btn-blood px-10 py-4 text-xl">COMPLETE MAP <i class="fas fa-check ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 12: PRÉ-VÍDEO PROMPT -->
+        <div id="page-12" class="screen flex-col min-h-full px-6 w-full slide-up">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-5xl panel-tavern p-16 md:p-20 text-center w-full relative">
+                    <i class="fas fa-eye text-6xl md:text-7xl text-goldMedallion mb-10 drop-shadow-[0_0_20px_#c2a153]"></i>
+                    <h2 class="font-epic font-bold text-4xl md:text-5xl text-white mb-8 leading-relaxed tracking-widest">
+                        "THE LULLABY OF WOE"
+                    </h2>
+                    <p class="text-2xl md:text-3xl font-lore text-gray-400 font-light">Watch the cinematic trailer. Pay attention to the song playing in the background. What is the singer trying to warn the monster about?</p>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="nav('8')" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-map-marked-alt mr-2"></i> Star Map</button>
+                <button onclick="nextPage()" class="btn-witcher px-12 py-5 text-xl uppercase">WATCH TRAILER</button>
+            </div>
+        </div>
+
+        <!-- PAGE 13: O VÍDEO -->
+        <div id="page-13" class="screen flex-col min-h-full px-4 w-full slide-in">
+            <div class="content-wrapper flex-col justify-center">
+                <h2 class="font-epic text-3xl md:text-4xl text-silver mb-8 tracking-[0.2em] text-center uppercase">PHASE III: THE VISION</h2>
+                <div class="w-full max-w-6xl panel-tavern p-4 shadow-[0_0_60px_rgba(211,211,211,0.1)]">
+                    <div class="relative pb-[56.25%] h-0 overflow-hidden border border-silver/30 rounded bg-black">
+                        <iframe class="absolute top-0 left-0 w-full h-full" src="https://www.youtube.com/embed/53MyR_Z3i1w?rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-12 py-5 text-xl uppercase">THE VISION ENDS</button>
+            </div>
+        </div>
+
+        <!-- PAGE 14: PÓS-VÍDEO 1 -->
+        <div id="page-14" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-5xl panel-tavern p-12 md:p-16 text-center border-t-4 border-t-silver w-full">
+                    <i class="fas fa-music text-6xl text-silver mb-8 drop-shadow-[0_0_20px_#d3d3d3]"></i>
+                    <h3 class="text-3xl md:text-4xl text-white mb-10 font-lore leading-relaxed bg-black/40 p-8 rounded border border-white/5 font-light italic">"Wolves asleep amidst the trees... bats all swaying in the breeze..."</h3>
+                    <p class="text-2xl md:text-3xl text-gray-400 mb-10 font-light leading-relaxed">
+                        In the trailer, the song is a lullaby (uma canção de embalar), but sung to a monster. Why do you think the Witcher is treated like the "Boogeyman" (Bicho-Papão) by the monsters?
+                    </p>
+                    
+                    <div class="followup-container text-left flex flex-col">
+                        <button class="followup-btn text-silver hover:text-white" onclick="toggleFollowUp(this)"><i class="fas fa-chevron-down"></i> Master's Discussion</button>
+                        <div class="followup-content border-l-silver">
+                            <p class="text-gray-300 font-light text-xl leading-relaxed font-lore"><strong class="text-silver font-epic uppercase tracking-widest">Ask the student:</strong> "If monsters had their own fairy tales, what <strong class="text-white">would be written</strong> about Geralt?"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl transition-all">NEXT <i class="fas fa-arrow-right ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 15: PÓS-VÍDEO 2 -->
+        <div id="page-15" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-5xl panel-tavern p-12 md:p-16 text-center border-t-4 border-t-witcherRed w-full">
+                    <i class="fas fa-skull-crossbones text-6xl text-witcherRed mb-8 drop-shadow-[0_0_20px_#9e0000]"></i>
+                    <h3 class="text-3xl md:text-4xl text-white mb-10 font-lore leading-relaxed bg-black/40 p-8 rounded border border-white/5 font-light italic">"This is my profession. I kill monsters for coin."</h3>
+                    <p class="text-2xl md:text-3xl text-gray-400 mb-10 font-light leading-relaxed">
+                        The woman in the video (a Vampire) looked innocent at first. Does the trailer make you feel bad for the monster being hunted?
+                    </p>
+                    
+                    <div class="followup-container text-left flex flex-col">
+                        <button class="followup-btn text-witcherRed hover:text-white" onclick="toggleFollowUp(this)"><i class="fas fa-chevron-down"></i> Master's Discussion</button>
+                        <div class="followup-content border-l-witcherRed">
+                            <p class="text-gray-300 font-light text-xl leading-relaxed font-lore"><strong class="text-witcherRed font-epic uppercase tracking-widest">Ask the student:</strong> "Is a Witcher a hero, or just a mercenary doing a dirty job?"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl transition-all">STUDY VOCABULARY <i class="fas fa-book ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 16: VOCABULÁRIO -->
+        <div id="page-16" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <h2 class="font-epic text-3xl md:text-4xl text-goldMedallion mb-6 text-center tracking-[0.2em] uppercase">PHASE IV: WITCHER'S GLOSSARY</h2>
+                <p class="text-xl text-gray-400 font-lore font-light text-center mb-10">"Decrypt the highlighted terms to understand the life on the Path."</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl w-full">
+                    <div class="panel-tavern p-8 text-center cursor-pointer hover:border-goldMedallion transition-colors" onclick="revealVocab(this, 'To tempt or attract a person or animal to do something.', 'The monster was lured out of the cave with meat.')">
+                        <i class="fas fa-fish text-4xl text-gray-500 mb-4"></i>
+                        <h3 class="font-epic text-xl text-white mb-2">LURE</h3>
+                        <div class="vocab-hidden hidden mt-4 border-t border-gray-700/50 pt-4"></div>
+                    </div>
+                    <div class="panel-tavern p-8 text-center cursor-pointer hover:border-goldMedallion transition-colors" onclick="revealVocab(this, 'To create or make something (like a sword) by heating and hammering metal.', 'The silver sword was forged in Novigrad.')">
+                        <i class="fas fa-hammer text-4xl text-gray-500 mb-4"></i>
+                        <h3 class="font-epic text-xl text-white mb-2">FORGE</h3>
+                        <div class="vocab-hidden hidden mt-4 border-t border-gray-700/50 pt-4"></div>
+                    </div>
+                    <div class="panel-tavern p-8 text-center cursor-pointer hover:border-goldMedallion transition-colors" onclick="revealVocab(this, 'A written or spoken agreement, usually for a job.', 'He accepted the contract to kill the Griffin.')">
+                        <i class="fas fa-file-signature text-4xl text-gray-500 mb-4"></i>
+                        <h3 class="font-epic text-xl text-white mb-2">CONTRACT</h3>
+                        <div class="vocab-hidden hidden mt-4 border-t border-gray-700/50 pt-4"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">VOCAB DECRYPTED <i class="fas fa-check ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 17: FORJA GRAMATICAL INTRO -->
+        <div id="page-17" class="screen flex-col min-h-full px-6 w-full slide-up">
+            <div class="content-wrapper flex-col justify-center">
+                <h2 class="font-epic text-4xl md:text-5xl text-silver mb-8 text-center tracking-[0.2em]">PHASE V: THE PASSIVE VOICE</h2>
+                
+                <div class="max-w-5xl w-full panel-tavern p-10 md:p-16 border-t-4 border-t-silver">
+                    <div class="flex items-center justify-center gap-4 mb-10 border-b border-gray-700/50 pb-4">
+                        <i class="fas fa-book-reader text-5xl text-silver"></i>
+                        <h3 class="font-epic text-white text-2xl md:text-3xl uppercase tracking-widest">Why use the Passive Voice?</h3>
+                    </div>
+
+                    <p class="text-2xl text-gray-300 font-lore font-light mb-8 leading-relaxed">
+                        In The Witcher, the focus is often on the <strong>action</strong> or the <strong>object</strong>, not who did it. We care about the monster being killed, or the sword being used.
+                    </p>
+                    
+                    <div class="bg-black/60 p-8 rounded border border-gray-800 flex flex-col gap-6">
+                        <div>
+                            <p class="text-lg font-epic text-witcherRed mb-1">Active (Focus on who does it):</p>
+                            <p class="text-xl text-gray-400">"Witchers kill monsters."</p>
+                        </div>
+                        <div>
+                            <p class="text-lg font-epic text-goldMedallion mb-1">Passive (Focus on the object/action):</p>
+                            <p class="text-2xl text-white">"Monsters <strong class="text-goldMedallion">are killed</strong> by Witchers."</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-12 py-5 text-xl">NEXT RULE <i class="fas fa-arrow-right ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 18: REGRAS DA FORJA GRAMATICAL -->
+        <div id="page-18" class="screen flex-col min-h-full px-6 w-full slide-up">
+            <div class="content-wrapper flex-col justify-center">
+                <h2 class="font-epic text-4xl md:text-5xl text-goldMedallion mb-8 text-center tracking-[0.2em]">PHASE V: THE STRUCTURE</h2>
+                
+                <div class="max-w-6xl w-full panel-tavern p-10 md:p-14 border-t-4 border-t-goldMedallion">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="bg-black/50 p-8 rounded border border-gray-800 shadow-inner">
+                            <p class="text-2xl font-epic text-silver mb-2">PRESENT PASSIVE</p>
+                            <p class="text-sm font-epic text-gray-500 mb-4 tracking-widest">AM / IS / ARE + VERB (PARTICIPLE)</p>
+                            <p class="text-xl text-gray-300 font-lore font-light mb-4">Used for general facts in the Bestiary.</p>
+                            <p class="text-xl text-white font-light bg-gray-900 p-4 rounded border-l-2 border-silver">"Silver <strong class="text-silver font-bold">is used</strong> to kill monsters."</p>
+                            <p class="text-xl text-white font-light bg-gray-900 p-4 rounded border-l-2 border-silver mt-2">"Potions <strong class="text-silver font-bold">are drunk</strong> before combat."</p>
+                        </div>
+
+                        <div class="bg-black/50 p-8 rounded border border-gray-800 shadow-inner">
+                            <p class="text-2xl font-epic text-witcherRed mb-2">PAST PASSIVE</p>
+                            <p class="text-sm font-epic text-gray-500 mb-4 tracking-widest">WAS / WERE + VERB (PARTICIPLE)</p>
+                            <p class="text-xl text-gray-300 font-lore font-light mb-4">Used to describe lore and past events.</p>
+                            <p class="text-xl text-white font-light bg-red-900/20 p-4 rounded border-l-2 border-witcherRed">"The village <strong class="text-witcherRed font-bold">was destroyed</strong> by a dragon."</p>
+                            <p class="text-xl text-white font-light bg-red-900/20 p-4 rounded border-l-2 border-witcherRed mt-2">"Witchers <strong class="text-witcherRed font-bold">were created</strong> by magic."</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-12 py-5 text-xl">ENTER TRIALS <i class="fas fa-khanda ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 19: DESAFIO I (COMBINAÇÃO) -->
+        <div id="page-19" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <h2 class="font-epic text-3xl md:text-4xl text-silver mb-6 text-center tracking-[0.2em] uppercase">TRIAL I: BESTIARY FACTS</h2>
+                <p class="text-gray-400 text-xl font-lore font-light mb-10 text-center">Link the halves to form correct Passive Voice sentences.</p>
+                
+                <div class="panel-tavern p-8 md:p-12 w-full max-w-6xl flex flex-col md:flex-row gap-6 md:gap-10 relative bg-black/40">
+                    <div class="flex-1 flex flex-col gap-4">
+                        <button class="match-btn text-left p-5 text-xl rounded" onclick="selectMatchSci(this, 'left', 1)">1. "The monster..."</button>
+                        <button class="match-btn text-left p-5 text-xl rounded" onclick="selectMatchSci(this, 'left', 2)">2. "The silver sword..."</button>
+                        <button class="match-btn text-left p-5 text-xl rounded" onclick="selectMatchSci(this, 'left', 3)">3. "Two villages..."</button>
+                    </div>
+                    <div class="hidden md:flex flex-col items-center justify-center opacity-50">
+                        <i class="fas fa-exchange-alt text-3xl text-goldMedallion"></i>
+                    </div>
+                    <div class="flex-1 flex flex-col gap-4">
+                        <button class="match-btn text-right p-5 text-xl rounded" onclick="selectMatchSci(this, 'right', 2)">"...was forged in Novigrad."</button>
+                        <button class="match-btn text-right p-5 text-xl rounded" onclick="selectMatchSci(this, 'right', 3)">"...were destroyed by the Wild Hunt."</button>
+                        <button class="match-btn text-right p-5 text-xl rounded" onclick="selectMatchSci(this, 'right', 1)">"...is lured using raw meat."</button>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">CONTINUE <i class="fas fa-arrow-right ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 20: DESAFIO II (GRAMÁTICA) -->
+        <div id="page-20" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="max-w-5xl w-full">
+                    <h2 class="font-epic text-3xl md:text-4xl text-witcherRed mb-8 text-center tracking-[0.2em] uppercase">TRIAL II: THE CONTRACT</h2>
+                    <div class="panel-tavern p-10 md:p-14 w-full text-center bg-black/50 border-t-4 border-t-witcherRed">
+                        <p class="text-xl md:text-2xl text-gray-300 mb-8 font-lore font-light">Choose the correct Passive structure to complete the contract:</p>
+                        <div class="bg-black/80 p-8 rounded border border-gray-700 mb-8 shadow-inner">
+                            <p class="text-2xl md:text-3xl text-white font-light tracking-wide font-lore italic">"Yesterday, a young boy ________ by a vampire in the forest."</p>
+                        </div>
+                        <div class="grid grid-cols-1 gap-4 max-w-3xl mx-auto">
+                            <button onclick="checkTrialAnswer(this, false)" class="btn-dark py-5 text-xl text-left px-8 rounded font-lore border border-gray-700 hover:border-witcherRed transition">A) is attacked</button>
+                            <button onclick="checkTrialAnswer(this, true)" class="btn-dark py-5 text-xl text-left px-8 rounded font-lore border border-gray-700 hover:border-witcherRed transition">B) was attacked</button>
+                            <button onclick="checkTrialAnswer(this, false)" class="btn-dark py-5 text-xl text-left px-8 rounded font-lore border border-gray-700 hover:border-witcherRed transition">C) was attack</button>
+                        </div>
+                        
+                        <div class="followup-container text-left flex flex-col">
+                            <button class="followup-btn text-witcherRed hover:text-white" onclick="toggleFollowUp(this)"><i class="fas fa-info-circle"></i> Grammar Check</button>
+                            <div class="followup-content border-l-witcherRed">
+                                <p class="text-gray-300 font-light text-xl font-lore"><strong class="text-witcherRed font-epic uppercase">Explanation:</strong> The word "Yesterday" indicates the past. We need "was" + past participle (attacked).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">CONTINUE <i class="fas fa-arrow-right ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 21: DESAFIO III (CONSTRUTOR DE FRASES) -->
+        <div id="page-21" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <h2 class="font-epic text-3xl md:text-4xl text-goldMedallion mb-6 text-center tracking-[0.2em] uppercase">TRIAL III: THE BLACKSMITH</h2>
+                <p class="text-gray-400 text-xl font-lore font-light mb-10 text-center">Click the words in the correct order to form the Passive sentence.</p>
+                
+                <div class="panel-tavern p-10 w-full max-w-6xl text-center bg-black/50 border-t-4 border-t-goldMedallion">
+                    
+                    <div id="sentence-display" class="min-h-[5rem] border-b-2 border-gray-700 mb-10 flex flex-wrap gap-3 items-center justify-center text-3xl font-lore text-white p-4 transition-colors"></div>
+
+                    <div id="word-bank" class="flex flex-wrap justify-center gap-4 max-w-3xl mx-auto">
+                        <button class="word-bank-btn py-3 px-6 text-xl rounded" onclick="selectWordBank(this)">Silver</button>
+                        <button class="word-bank-btn py-3 px-6 text-xl rounded" onclick="selectWordBank(this)">for</button>
+                        <button class="word-bank-btn py-3 px-6 text-xl rounded" onclick="selectWordBank(this)">swords</button>
+                        <button class="word-bank-btn py-3 px-6 text-xl rounded" onclick="selectWordBank(this)">are</button>
+                        <button class="word-bank-btn py-3 px-6 text-xl rounded" onclick="selectWordBank(this)">used</button>
+                        <button class="word-bank-btn py-3 px-6 text-xl rounded" onclick="selectWordBank(this)">monsters.</button>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="resetWordBank()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-undo mr-2"></i> Reset</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">CONTINUE <i class="fas fa-arrow-right ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 22: DESAFIO IV (ENCONTRE O ERRO) -->
+        <div id="page-22" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <h2 class="font-epic text-3xl md:text-4xl text-alertRed mb-6 text-center tracking-[0.2em] uppercase drop-shadow-[0_0_15px_rgba(255,51,51,0.5)]">TRIAL IV: MONSTER TRACKS</h2>
+                <p class="text-gray-400 text-xl font-lore font-light mb-10 text-center">Your witcher senses reveal a grammatical error in the tracks.</p>
+                
+                <div class="panel-blood p-12 md:p-20 w-full max-w-6xl text-center bg-black/60 shadow-[0_0_50px_rgba(158,0,0,0.15)] relative overflow-hidden">
+                    
+                    <p class="text-3xl md:text-5xl leading-[2em] font-lore font-light text-gray-300 bg-black/80 p-12 rounded border border-witcherRed/30 shadow-[inset_0_0_20px_rgba(158,0,0,0.2)] relative z-10">
+                        "The tracks are clear. The merchant <span class="anomaly-word" onclick="checkAnomaly(this, true)" data-correct="was killed">is killed</span> by a werewolf last night. We <span class="anomaly-word" onclick="checkAnomaly(this, false)">are hired</span> to hunt it."
+                    </p>
+                    
+                    <p class="text-lg text-witcherRed mt-8 font-epic uppercase tracking-[0.3em] animate-pulse relative z-10"><i class="fas fa-eye mr-2"></i> Click the incorrect passive verb to purge the illusion.</p>
+                    
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">CONTINUE <i class="fas fa-arrow-right ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 23: ESPECTRO DE OPINIÃO -->
+        <div id="page-23" class="screen flex-col min-h-full px-6 w-full slide-left">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="w-full max-w-6xl">
+                    <h2 class="text-4xl font-epic text-goldMedallion mb-10 text-center tracking-[0.2em]">ETHICAL PROTOCOL</h2>
+                    <div class="panel-tavern p-12 md:p-16 w-full text-center bg-black/60 relative">
+                        <p class="text-xl text-gray-400 font-epic uppercase tracking-[0.3em] mb-6">Where do you stand?</p>
+                        <h3 class="text-3xl md:text-4xl text-white mb-16 font-lore font-light leading-tight italic">"If a monster is intelligent and only kills humans because humans destroyed its home, it should not be hunted."</h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full font-epic uppercase tracking-widest text-sm">
+                            <button onclick="selectStance(this)" data-stance="strong-agree" class="btn-dark py-4 rounded border border-gray-700 bg-black text-gray-400 hover:border-goldMedallion transition">Strongly Agree</button>
+                            <button onclick="selectStance(this)" data-stance="agree" class="btn-dark py-4 rounded border border-gray-700 bg-black text-gray-400 hover:border-goldMedallion transition">Agree</button>
+                            <button onclick="selectStance(this)" data-stance="disagree" class="btn-dark py-4 rounded border border-gray-700 bg-black text-gray-400 hover:border-witcherRed transition">Disagree</button>
+                            <button onclick="selectStance(this)" data-stance="strong-disagree" class="btn-dark py-4 rounded border border-gray-700 bg-black text-gray-400 hover:border-witcherRed transition">Strongly Disagree</button>
+                        </div>
+
+                        <div id="stance-followup" class="hidden mt-12 bg-black/80 p-8 rounded border border-gray-700 fade-in text-left">
+                            <i class="fas fa-microphone-alt text-3xl text-goldMedallion mb-4"></i>
+                            <p class="text-2xl text-white font-lore font-light">The contract is signed. <strong class="text-goldMedallion font-bold">Defend your stance!</strong> Explain your morality to the village elder.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">ENTER COMBAT <i class="fas fa-skull ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 24: INTRODUÇÃO RPG -->
+        <div id="page-24" class="screen flex-col min-h-full px-6 w-full slide-up">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="w-full max-w-6xl">
+                    <h2 class="text-5xl md:text-6xl font-epic text-witcherRed mb-10 text-center tracking-[0.2em] drop-shadow-[0_0_15px_rgba(158,0,0,0.5)]">PHASE VI: THE CONTRACT</h2>
+                    <div class="panel-blood p-16 w-full text-center bg-[radial-gradient(ellipse_at_center,rgba(158,0,0,0.1)_0%,transparent_70%)] relative overflow-hidden">
+                        <i class="fas fa-moon text-9xl text-white/5 absolute -bottom-10 -right-10"></i>
+                        <p class="text-3xl text-white mb-8 leading-relaxed font-lore font-light italic">
+                            "The sun sets. You hear a terrifying howl from the graveyard. It is time to earn your coin."
+                        </p>
+                        <p class="text-xl text-gray-400 mb-12 font-epic tracking-[0.1em] uppercase">Your grammar choices will dictate if you live or die. Use the Passive Voice correctly.</p>
+                        <button onclick="nextPage()" class="btn-witcher btn-blood border-2 px-12 py-5 text-2xl rounded">DRAW YOUR SWORD <i class="fas fa-khanda ml-4"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <div class="w-32"></div>
+            </div>
+        </div>
+
+        <!-- PAGE 25: NÓ RPG 1 -->
+        <div id="page-25" class="screen flex-col min-h-full px-6 w-full fade-in">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="w-full max-w-7xl panel-tavern p-0 flex flex-col md:flex-row overflow-hidden border-silver border-2">
+                    <div class="w-full md:w-1/3 bg-black p-12 flex flex-col items-center justify-center relative border-b md:border-b-0 md:border-r border-silver/30">
+                        <i class="fas fa-ghost text-6xl text-silver mb-6 animate-pulse drop-shadow-[0_0_10px_rgba(211,211,211,0.5)]"></i>
+                        <h3 class="font-epic text-3xl text-white mt-4 tracking-widest">THE WRAITH</h3>
+                        <p class="text-silver text-xl font-epic tracking-[0.2em] mt-2">PREPARATIONS</p>
+                    </div>
+                    <div class="w-full md:w-2/3 p-10 md:p-14 bg-black/60">
+                        <p class="text-2xl md:text-3xl text-gray-200 italic mb-10 border-l-4 border-silver pl-6 font-lore font-light">"You see a ghost floating above a grave. It is a monster. You need to pull out the correct weapon."</p>
+                        <h4 class="text-lg font-epic text-goldMedallion uppercase tracking-[0.2em] mb-4">Complete the grammar rule (Passive Voice):</h4>
+                        <div class="flex flex-col gap-4">
+                            <button onclick="rpgSelect(this, 1)" class="btn-dark py-5 text-left px-6 text-xl group border border-gray-700 hover:border-silver rounded font-lore"><span class="text-silver font-bold mr-4 font-epic">A.</span> "The silver sword is used."</button>
+                            <button onclick="rpgSelect(this, 0)" class="btn-dark py-5 text-left px-6 text-xl group border border-gray-700 hover:border-witcherRed rounded font-lore"><span class="text-witcherRed font-bold mr-4 font-epic">B.</span> "The silver sword is use."</button>
+                            
+                            <!-- Exclusivo Bear -->
+                            <button id="opt-bear" onclick="rpgSelect(this, 1, 30)" class="hidden btn-dark py-5 text-left px-6 text-xl group border border-orange-700 hover:border-orange-500 rounded font-lore bg-orange-900/20">
+                                <span class="text-orange-500 font-bold mr-4 font-epic">[BEAR SCHOOL]</span> "I will coat the heavy silver sword with Specter Oil first."
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">NEXT MOVE <i class="fas fa-arrow-right ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 26: NÓ RPG 2 -->
+        <div id="page-26" class="screen flex-col min-h-full px-6 w-full fade-in">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="w-full max-w-7xl panel-blood p-0 flex flex-col md:flex-row overflow-hidden border-witcherRed border-2">
+                    <div class="w-full md:w-1/3 bg-black p-12 flex flex-col items-center justify-center relative border-b md:border-b-0 md:border-r border-witcherRed/30">
+                        <i class="fas fa-fire text-6xl text-witcherRed mb-6 animate-[pulse_0.5s_infinite]"></i>
+                        <h3 class="font-epic text-3xl text-white mt-4 tracking-widest">COMBAT</h3>
+                        <p class="text-witcherRed text-xl font-epic tracking-[0.2em] mt-2">DODGE & STRIKE</p>
+                    </div>
+                    <div class="w-full md:w-2/3 p-10 md:p-14 bg-black/60">
+                        <p class="text-2xl md:text-3xl text-gray-200 italic mb-10 border-l-4 border-witcherRed pl-6 font-lore font-light">"The Wraith shrieks and attacks! You cast the Igni sign (Fire) to burn it."</p>
+                        <h4 class="text-lg font-epic text-goldMedallion uppercase tracking-[0.2em] mb-4">Describe the past event (Past Passive):</h4>
+                        <div class="flex flex-col gap-4">
+                            <button onclick="rpgSelect(this, 0)" class="btn-dark py-5 text-left px-6 text-xl group border border-gray-700 hover:border-witcherRed rounded font-lore"><span class="text-witcherRed font-bold mr-4 font-epic">A.</span> "The monster were burned by the fire."</button>
+                            <button onclick="rpgSelect(this, 1)" class="btn-dark py-5 text-left px-6 text-xl group border border-gray-700 hover:border-witcherRed rounded font-lore"><span class="text-witcherRed font-bold mr-4 font-epic">B.</span> "The monster was burned by the fire."</button>
+                            
+                            <!-- Exclusivo Cat -->
+                            <button id="opt-cat" onclick="rpgSelect(this, 1, 30)" class="hidden btn-dark py-5 text-left px-6 text-xl group border border-yellow-600 hover:border-yellow-400 rounded font-lore bg-yellow-900/20">
+                                <span class="text-yellow-500 font-bold mr-4 font-epic">[CAT SCHOOL]</span> "I dodged instantly, and the monster was pierced by my blade."
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">FINISH IT <i class="fas fa-arrow-right ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 27: NÓ RPG 3 (FALA) -->
+        <div id="page-27" class="screen flex-col min-h-full px-6 w-full fade-in">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="w-full max-w-6xl">
+                    <h2 class="text-5xl font-epic text-goldMedallion mb-8 text-center tracking-[0.2em]">THE FINAL BLOW</h2>
+                    <div class="w-full panel-tavern p-16 text-center border-t-4 border-t-goldMedallion bg-black/70">
+                        <i class="fas fa-microphone-alt text-7xl text-goldMedallion mb-10 animate-pulse drop-shadow-[0_0_15px_#c2a153]"></i>
+                        <p class="text-3xl text-white mb-10 leading-relaxed font-lore font-light">The beast is weak. It is time to deliver the finishing strike and claim your reward.</p>
+                        <div class="bg-black/90 p-10 rounded border border-gray-700 mb-10 shadow-inner text-left">
+                            <p class="text-2xl text-goldMedallion font-epic uppercase mb-4 tracking-widest"><i class="fas fa-comment-dots mr-3"></i> TELL THE TALE:</p>
+                            <p class="text-xl text-gray-300 font-lore font-light mb-4">Use the <strong class="text-white">Past Passive Voice</strong> to tell the village elder that the monster is dead.</p>
+                            <p class="text-lg text-gray-500 font-lore italic">Example: "The contract is complete. The monster was killed."</p>
+
+                            <!-- Vantagens Dinâmicas baseadas na Classe -->
+                            <div id="prompt-wolf" class="class-speech-prompt hidden mt-6 border-l-4 border-silver bg-white/10 p-4 rounded">
+                                <p class="text-silver font-epic tracking-widest mb-1"><i class="fab fa-wolf-pack-battles"></i> WOLF ADVANTAGE</p>
+                                <p class="text-gray-300 font-lore text-lg">Use your diplomacy to negotiate a higher reward! (e.g. "The monster was killed, but my armor was damaged. I need more coin.")</p>
+                            </div>
+                        </div>
+                        <button onclick="addXP(100); nextPage()" class="btn-witcher btn-gold px-12 py-5 text-2xl w-full md:w-auto">SPEAK TO ELDER <i class="fas fa-coins ml-3"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher px-10 py-4 text-xl">COLLECT REWARD <i class="fas fa-flag-checkered ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 28: FIM RPG -->
+        <div id="page-28" class="screen flex-col min-h-full px-6 w-full slide-up">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="w-full max-w-6xl text-center flex flex-col items-center">
+                    <i class="fas fa-coins text-[10rem] text-goldMedallion mb-10 drop-shadow-[0_0_50px_rgba(194,161,83,0.6)]"></i>
+                    <h2 class="text-6xl md:text-8xl font-epic font-bold text-white mb-8 tracking-tight drop-shadow-[0_5px_10px_rgba(0,0,0,0.8)]">CONTRACT FULFILLED</h2>
+                    <div class="panel-tavern p-10 md:p-14 bg-black/60 border border-goldMedallion/30 max-w-4xl w-full shadow-inner">
+                        <p class="text-2xl md:text-3xl text-gray-200 font-lore font-light leading-relaxed">
+                            Your correct use of grammar saved your life. You collected the coin and lived to walk the Path another day.
+                        </p>
+                        
+                        <div class="followup-container mt-8 flex flex-col">
+                            <button class="followup-btn text-goldMedallion hover:text-white border-none" onclick="toggleFollowUp(this)"><i class="fas fa-chevron-down"></i> Final Reflection</button>
+                            <div class="followup-content bg-black/90 border-l-goldMedallion text-left w-full">
+                                <p class="text-gray-300 font-light text-xl leading-relaxed font-lore"><strong class="text-goldMedallion font-epic uppercase tracking-widest">Ask the student:</strong> "If you could accept a real Witcher contract, what modern-day 'monster' <strong class="text-white">would be hunted</strong> by you?"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar">
+                <button onclick="prevPage()" class="text-gray-500 hover:text-white uppercase font-epic tracking-widest transition text-lg"><i class="fas fa-arrow-left mr-2"></i> Back</button>
+                <button onclick="nextPage()" class="btn-witcher btn-gold px-12 py-5 text-2xl shadow-[0_0_30px_rgba(194,161,83,0.4)]">MEDITATE <i class="fas fa-bed ml-3"></i></button>
+            </div>
+        </div>
+
+        <!-- PAGE 29: MISSÃO COMPLETA -->
+        <div id="page-29" class="screen flex-col min-h-full px-6 w-full slide-up">
+            <div class="content-wrapper flex-col justify-center">
+                <div class="w-full max-w-6xl text-center flex flex-col items-center">
+                    <h1 class="text-6xl md:text-7xl font-epic font-bold mb-10 uppercase tracking-[0.3em] text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.5)]">
+                        THE PATH CONTINUES
+                    </h1>
+                    
+                    <div class="panel-tavern p-12 md:p-16 mb-12 w-full max-w-3xl border-2 border-goldMedallion bg-black/80 shadow-[0_0_60px_rgba(0,0,0,0.8)]">
+                        <h3 class="text-gray-400 font-epic uppercase tracking-[0.4em] text-xl mb-8">Coins Collected</h3>
+                        <p id="final-xp" class="text-8xl md:text-[8rem] leading-none font-epic text-goldMedallion font-bold drop-shadow-[0_0_20px_#c2a153]">0</p>
+                        <div class="mt-10 border-t border-white/10 pt-8">
+                            <p class="text-3xl text-gray-300 font-lore font-light italic tracking-wide">"Good luck on the Path."</p>
+                        </div>
+                    </div>
+
+                    <div class="panel-tavern p-8 md:p-10 w-full max-w-5xl bg-black/90 border border-witcherRed/50 shadow-lg flex flex-col md:flex-row items-center gap-8 text-left">
+                        <i class="fas fa-scroll text-6xl text-gray-500 drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]"></i>
+                        <div>
+                            <h3 class="text-2xl font-epic text-white mb-2 tracking-widest uppercase">THE NOTICE BOARD</h3>
+                            <p class="text-gray-400 text-xl font-lore font-light leading-relaxed">"Master, would you like me to generate the homework contract based on today's hunt?"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="nav-bar justify-center mt-6">
+                <button onclick="location.reload()" class="text-gray-500 hover:text-white uppercase font-epic text-lg tracking-[0.3em] transition flex items-center gap-3 bg-black/60 px-8 py-4 rounded border border-gray-800 hover:border-gray-500 hover:scale-105"><i class="fas fa-redo"></i> Restart Journey</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- FUNDO DE CINZAS ---
+        function createEmbers() {
+            const container = document.getElementById('particle-container');
+            if(!container) return;
+            const emberCount = 60;
+            for(let i=0; i<emberCount; i++) {
+                const ember = document.createElement('div');
+                ember.className = 'ember';
+                const size = Math.random() * 4 + 1;
+                ember.style.width = size + 'px';
+                ember.style.height = size + 'px';
+                ember.style.left = Math.random() * 100 + 'vw';
+                ember.style.top = Math.random() * 100 + 'vh';
+                
+                // Variações de cor (cinzas vermelhas e neve branca)
+                if(Math.random() > 0.7) {
+                    ember.style.backgroundColor = '#ff4d4d'; // Avermelhado
+                    ember.style.boxShadow = '0 0 8px #ff4d4d';
+                } else if(Math.random() > 0.4) {
+                    ember.style.backgroundColor = '#e5cd82'; // Dourado
+                    ember.style.boxShadow = '0 0 5px #e5cd82';
+                } else {
+                    ember.style.backgroundColor = '#ffffff'; // Neve
+                    ember.style.opacity = '0.5';
+                }
+
+                ember.style.animationDuration = (Math.random() * 5 + 3) + 's';
+                ember.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(ember);
+            }
+        }
+
+        // --- TELA CHEIA ---
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => console.log(err));
+                const icon = document.getElementById('fs-icon');
+                if(icon) icon.classList.replace('fa-expand', 'fa-compress');
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    const icon = document.getElementById('fs-icon');
+                    if(icon) icon.classList.replace('fa-compress', 'fa-expand');
+                }
+            }
+        }
+
+        // --- GERENCIAMENTO DE ESTADO E NAVEGAÇÃO ---
+        let currentPage = 1;
+        const totalPages = 29;
+        let playerClass = "";
+        let playerName = "Witcher";
+        let hp = 3;
+
+        function nav(pageId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            currentPage = parseInt(pageId); 
+            const target = document.getElementById('page-' + currentPage);
+            if(target) {
+                target.classList.add('active');
+            }
+            document.getElementById('screen-container').scrollTop = 0;
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages) {
+                const currentEl = document.querySelector('.screen.active');
+                if(currentEl) currentEl.classList.remove('active');
+                
+                currentPage++;
+                
+                const nextEl = document.getElementById('page-' + currentPage);
+                if(nextEl) nextEl.classList.add('active');
+                
+                document.getElementById('screen-container').scrollTop = 0;
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                const currentEl = document.querySelector('.screen.active');
+                if(currentEl) currentEl.classList.remove('active');
+                
+                currentPage--;
+                
+                const prevEl = document.getElementById('page-' + currentPage);
+                if(prevEl) prevEl.classList.add('active');
+                
+                document.getElementById('screen-container').scrollTop = 0;
+            }
+        }
+
+        // --- CRIAÇÃO DE PERSONAGEM ---
+        function selectClass(className, iconClass, btnElement) {
+            document.querySelectorAll('.school-card').forEach(c => c.classList.remove('selected'));
+            btnElement.classList.add('selected');
+            playerClass = className;
+            const confirmBtn = document.getElementById('btn-confirm-char');
+            if (confirmBtn) confirmBtn.disabled = false;
+            const iconEl = document.getElementById('hud-class-icon');
+            if (iconEl) iconEl.innerHTML = `<i class="fas ${iconClass}"></i>`;
+        }
+
+        function confirmCharacter() {
+            const nameInput = document.getElementById('player-name-input').value.trim();
+            if(nameInput) playerName = nameInput;
+            
+            const hudName = document.getElementById('hud-player-name');
+            if(hudName) hudName.innerText = `${playerName} [${playerClass}]`;
+            
+            const iconEl = document.getElementById('hud-class-icon');
+            if(iconEl) iconEl.classList.remove('hidden');
+            
+            addXP(10);
+            updateClassFeatures(); 
+            nextPage();
+        }
+
+        function updateClassFeatures() {
+            const optBear = document.getElementById('opt-bear');
+            const optCat = document.getElementById('opt-cat');
+            
+            if(optBear) optBear.classList.add('hidden');
+            if(optCat) optCat.classList.add('hidden');
+            
+            document.querySelectorAll('.class-speech-prompt').forEach(el => el.classList.add('hidden'));
+
+            if (playerClass === 'BEAR') {
+                if(optBear) optBear.classList.remove('hidden');
+            } else if (playerClass === 'CAT') {
+                if(optCat) optCat.classList.remove('hidden');
+            } else if (playerClass === 'WOLF') {
+                const p = document.getElementById('prompt-wolf');
+                if(p) p.classList.remove('hidden');
+            }
+        }
+
+        // --- XP E HP ---
+        let xp = 0;
+        function addXP(amount) {
+            xp += amount;
+            
+            const xpCounter = document.getElementById('xp-counter');
+            if (xpCounter) {
+                xpCounter.innerText = `${xp} CROWNS`;
+                xpCounter.classList.add('text-goldMedallion', 'scale-125');
+                setTimeout(() => xpCounter.classList.remove('text-goldMedallion', 'scale-125'), 300);
+            }
+            const finalXp = document.getElementById('final-xp');
+            if(finalXp) finalXp.innerText = `${xp}`;
+        }
+
+        function damageShip() {
+            if(hp > 0) {
+                const hpIcon = document.getElementById(`hp-${hp}`);
+                if(hpIcon) {
+                    hpIcon.classList.replace('text-witcherRed', 'text-gray-700');
+                    hpIcon.classList.remove('drop-shadow-[0_0_5px_#9e0000]');
+                    hpIcon.classList.add('animate-pulse');
+                    setTimeout(()=> hpIcon.classList.remove('animate-pulse'), 500);
+                }
+                hp--;
+            }
+        }
+
+        // --- FERRAMENTAS DO PROFESSOR ---
+        let timerInterval;
+        let seconds = 0;
+        function toggleTools() {
+            const panel = document.getElementById('tools-panel');
+            if(panel) {
+                panel.classList.toggle('hidden');
+                panel.classList.toggle('flex');
+            }
+        }
+        function startTimer() {
+            if(timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                seconds++;
+                const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+                const s = (seconds % 60).toString().padStart(2, '0');
+                const display = document.getElementById('timer-display');
+                if(display) display.innerText = `${m}:${s}`;
+            }, 1000);
+        }
+        function stopTimer() { clearInterval(timerInterval); }
+        function resetTimer() { 
+            clearInterval(timerInterval); 
+            seconds = 0; 
+            const display = document.getElementById('timer-display');
+            if(display) display.innerText = "00:00"; 
+        }
+
+        // --- QUADRO BRANCO ---
+        function toggleWhiteboard() { 
+            const wb = document.getElementById('whiteboard-container');
+            if (!wb) return;
+            if (wb.classList.contains('active')) {
+                wb.classList.remove('active');
+            } else {
+                wb.classList.add('active');
+            }
+        }
+        function clearWhiteboard() { 
+            const textEl = document.getElementById('whiteboard-text');
+            if(textEl) textEl.value = ''; 
+        }
+
+        // --- ACOMPANHAMENTO ---
+        function toggleFollowUp(btn) {
+            const content = btn.nextElementSibling;
+            const icon = btn.querySelector('i');
+            if (!content || !icon) return;
+            if (content.classList.contains('active')) {
+                content.classList.remove('active');
+                icon.classList.replace('fa-chevron-up', 'fa-chevron-down');
+            } else {
+                content.classList.add('active');
+                icon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+                addXP(5);
+            }
+        }
+
+        function showLoreHelp(word, definition) {
+            const screen = window.event.currentTarget.closest('.screen');
+            if (!screen) return;
+            const box = screen.querySelector('.lore-help-box');
+            if (!box) return;
+            
+            box.innerHTML = `<div class="fade-in"><span class="text-witcherRed font-epic text-xl uppercase tracking-widest block mb-2">${word}</span><span class="text-gray-200 text-lg font-lore">${definition}</span></div>`;
+            box.classList.add('bg-witcherRed/10', 'border-witcherRed/50');
+            addXP(5);
+        }
+
+        function revealVocab(el, def, ex) {
+            if(el.classList.contains('unlocked')) return;
+            el.classList.add('unlocked');
+            
+            const icon = el.querySelector('i');
+            if(icon) {
+                icon.classList.replace('text-gray-500', 'text-goldMedallion');
+                icon.classList.add('drop-shadow-[0_0_15px_rgba(194,161,83,0.8)]');
+            }
+            
+            const hiddenDiv = el.querySelector('.vocab-hidden');
+            if(hiddenDiv) {
+                hiddenDiv.innerHTML = `<p class="text-white text-xl mb-3 leading-relaxed font-lore font-light">${def}</p><p class="text-gray-400 text-lg italic font-lore bg-black/40 p-3 rounded">"${ex}"</p>`;
+                hiddenDiv.classList.remove('hidden');
+                hiddenDiv.classList.add('fade-in');
+            }
+            addXP(5);
+        }
+
+        // --- JOGO DE COMBINAÇÃO ---
+        let selectedLeft = null;
+        let matchedCount = 0;
+        function selectMatchSci(btn, side, id) {
+            if(btn.classList.contains('matched')) return;
+
+            if(side === 'left') {
+                document.querySelectorAll('.match-btn').forEach(b => { 
+                    if(b.parentElement.classList.contains('flex-col') && !b.classList.contains('matched') && b.closest('div').previousElementSibling === null) {
+                        b.classList.remove('selected');
+                    }
+                });
+                btn.classList.add('selected');
+                selectedLeft = { btn, id };
+            } 
+            else if (side === 'right' && selectedLeft) {
+                if(selectedLeft.id === id) {
+                    btn.classList.add('matched');
+                    selectedLeft.btn.classList.remove('selected');
+                    selectedLeft.btn.classList.add('matched');
+                    selectedLeft = null;
+                    matchedCount++;
+                    addXP(5);
+                } else {
+                    btn.classList.add('wrong');
+                    selectedLeft.btn.classList.add('wrong');
+                    damageShip();
+                    setTimeout(() => {
+                        btn.classList.remove('wrong');
+                        if(selectedLeft && !selectedLeft.btn.classList.contains('matched')) {
+                           selectedLeft.btn.classList.remove('wrong', 'selected');
+                        }
+                        selectedLeft = null;
+                    }, 500);
+                }
+            }
+        }
+
+        // --- QUESTÕES DE GRAMÁTICA E RPG ---
+        function checkTrialAnswer(btn, isCorrect) {
+            const siblings = btn.parentElement.children;
+            for(let s of siblings) {
+                s.classList.remove('bg-goldMedallion', 'text-black', 'bg-witcherRed', 'text-white', 'border-goldMedallion', 'border-witcherRed');
+                s.classList.add('bg-darkBg', 'text-gray-300', 'border-gray-700');
+            }
+            if(isCorrect) {
+                btn.classList.replace('bg-darkBg', 'bg-goldMedallion');
+                btn.classList.replace('text-gray-300', 'text-black');
+                btn.classList.replace('border-gray-700', 'border-goldMedallion');
+                addXP(10);
+            } else {
+                btn.classList.replace('bg-darkBg', 'bg-witcherRed');
+                btn.classList.replace('text-gray-300', 'text-white');
+                btn.classList.replace('border-gray-700', 'border-witcherRed');
+                damageShip();
+            }
+        }
+
+        function rpgSelect(btn, isCorrect, customXp = 15) {
+            checkTrialAnswer(btn, isCorrect);
+            if(isCorrect) addXP(customXp);
+        }
+
+        // --- ANOMALIA DO NÚCLEO (FIND THE MISTAKE) ---
+        function checkAnomaly(btn, isMistake) {
+            if(isMistake) {
+                btn.innerText = btn.getAttribute('data-correct');
+                btn.classList.add('purged');
+                btn.classList.remove('anomaly-word');
+                addXP(20);
+            } else {
+                btn.classList.add('wrong');
+                damageShip();
+                setTimeout(() => btn.classList.remove('wrong'), 500);
+            }
+        }
+
+        function selectStance(btn) {
+            const siblings = btn.parentElement.children;
+            for(let s of siblings) {
+                s.classList.remove('bg-goldMedallion', 'text-black', 'bg-witcherRed', 'text-white', 'border-goldMedallion', 'border-witcherRed');
+                s.classList.add('bg-darkBg', 'text-gray-400', 'border-gray-700');
+            }
+            if(btn.dataset.stance.includes('agree') && !btn.dataset.stance.includes('disagree')) {
+                 btn.classList.replace('bg-darkBg', 'bg-goldMedallion');
+                 btn.classList.replace('text-gray-400', 'text-black');
+                 btn.classList.replace('border-gray-700', 'border-goldMedallion');
+            } else {
+                 btn.classList.replace('bg-darkBg', 'bg-witcherRed');
+                 btn.classList.replace('text-gray-400', 'text-white');
+                 btn.classList.replace('border-gray-700', 'border-witcherRed');
+            }
+            const followup = document.getElementById('stance-followup');
+            if(followup) followup.classList.remove('hidden');
+            addXP(5);
+        }
+
+        // --- CONSTRUTOR DE FRASES ---
+        let selectedWords = [];
+        const targetSentence = ["Silver", "swords", "are", "used", "for", "monsters."];
+
+        function selectWordBank(btn) {
+            const word = btn.innerText;
+            selectedWords.push({word: word, btn: btn});
+            btn.classList.add('hidden-word');
+            renderSentence();
+            
+            let isCorrectSoFar = true;
+            for(let i=0; i<selectedWords.length; i++) {
+                if(selectedWords[i].word !== targetSentence[i]) isCorrectSoFar = false;
+            }
+
+            const display = document.getElementById('sentence-display');
+            
+            if(!isCorrectSoFar) {
+                display.classList.add('text-witcherRed', 'border-witcherRed');
+                display.classList.replace('text-white', 'text-witcherRed');
+                damageShip();
+                setTimeout(() => {
+                    display.classList.remove('text-witcherRed', 'border-witcherRed');
+                    display.classList.replace('text-witcherRed', 'text-white');
+                    resetWordBank();
+                }, 600);
+            } else if(selectedWords.length === targetSentence.length) {
+                display.classList.replace('text-white', 'text-goldMedallion');
+                display.classList.add('border-goldMedallion', 'drop-shadow-[0_0_10px_#c2a153]');
+                addXP(10);
+            }
+        }
+
+        function renderSentence() {
+            const display = document.getElementById('sentence-display');
+            if(display) display.innerText = selectedWords.map(sw => sw.word).join(" ");
+        }
+
+        function resetWordBank() {
+            selectedWords.forEach(sw => sw.btn.classList.remove('hidden-word'));
+            selectedWords = [];
+            renderSentence();
+            const display = document.getElementById('sentence-display');
+            if(display) {
+                display.classList.replace('text-goldMedallion', 'text-white');
+                display.classList.remove('border-goldMedallion', 'drop-shadow-[0_0_10px_#c2a153]');
+            }
+        }
+
+        window.onload = () => {
+            createEmbers();
+        };
+
+    </script>
+</body>
+</html>
